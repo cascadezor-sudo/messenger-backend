@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Проверка WebSocket</title>
+    <style>
+        body { font-family: sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+        button { padding: 12px 16px; margin: 0 8px 8px 0; }
+        li { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+    </style>
+</head>
+
+<body>
+    <h1>Сообщения Боба</h1>
+    <p>Эта страница подключается к серверу как <strong>bob</strong>.</p>
+
+    <p id="status" role="status">Нет соединения</p>
+    <button id="connect" type="button">Подключиться</button>
+    <button id="disconnect" type="button" disabled>Отключиться</button>
+    <h2>Входящие сообщения</h2>
+    <p id="empty">Сообщений пока нет. Оставь страницу открытой.</p>
+    <ul id="messages" aria-live="polite"></ul>
+
+    <script>
+        const status = document.getElementById("status");
+        const connectButton = document.getElementById("connect");
+        const disconnectButton = document.getElementById("disconnect");
+        const messages = document.getElementById("messages");
+        let socket = null;
+
+        function connect() {
+            if (socket !== null) return;
+
+            const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+            socket = new WebSocket(protocol + "//" + location.host + "/ws?user_id=bob");
+            connectButton.disabled = true;
+            status.textContent = "Подключаемся как bob…";
+
+            socket.onopen = () => {
+                status.textContent = "Боб подключён — можно отправлять сообщения с компьютера";
+                disconnectButton.disabled = false;
+            };
+
+            socket.onmessage = (event) => {
+                document.getElementById("empty").hidden = true;
+                const item = document.createElement("li");
+                item.textContent = event.data;
+                messages.appendChild(item);
+
+                let data;
+                try {
+                    data = JSON.parse(event.data);
+                } catch {
+                    return;
+                }
+
+                if (data !== null && data.type === "send" &&
+                    typeof data.id === "string" && data.id.length > 0 &&
+                    socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({ type: "ack", id: data.id }));
+                }
+            };
+
+            socket.onerror = () => {
+                status.textContent = "Ошибка подключения. Проверь доступ к серверу по HTTPS.";
+            };
+
+            socket.onclose = (event) => {
+                status.textContent = "Соединение закрыто (код " + event.code + "). Нажми «Подключиться», чтобы повторить.";
+                socket = null;
+                connectButton.disabled = false;
+                disconnectButton.disabled = true;
+            };
+        }
+
+        connectButton.addEventListener("click", connect);
+        disconnectButton.addEventListener("click", () => {
+            if (socket !== null) {
+                disconnectButton.disabled = true;
+                socket.close(1000);
+            }
+        });
+
+        connect();
+    </script>
+</body>
+
+</html>

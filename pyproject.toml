@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "song-of-the-abyss-backend"
+version = "0.1.0"
+description = "FastAPI backend for Song of the Abyss"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "websockets==17.4",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.28,<1"]
+
+[project.urls]
+Repository = "https://github.com/cascadezor-sudo/messenger-backend"
+"Original project" = "https://github.com/Gauliux/song-of-the-abyss"
+
+[tool.setuptools]
+py-modules = ["main"]
+packages = ["http_api", "ws", "ws.handlers", "storage", "static"]
+
+[tool.setuptools.package-data]
+static = ["*.html"]
